@@ -26,7 +26,7 @@ small{color:#64748b;font-size:12.5px;line-height:1.5;display:block;margin-top:12
   <p>ระบบงานบุคคล V.P.S. Equipment<br>เข้าสู่ระบบด้วยบัญชี Google ที่ได้รับสิทธิ์</p>
   <div id="gbtn"></div>
   <div id="st"></div>
-  <small>มือถือมีหลายบัญชี? กดปุ่มแล้วเลือกบัญชีที่ใช้งานได้เลย<br>ยังไม่มีสิทธิ์ → แจ้งผู้ดูแลให้เพิ่มอีเมล</small>
+  <small>ครั้งแรก: กดปุ่มแล้วเลือกบัญชีที่มีสิทธิ์ · ครั้งต่อไประบบเข้าให้อัตโนมัติ<br>ยังไม่มีสิทธิ์ → แจ้งผู้ดูแลให้เพิ่มอีเมล</small>
 </div>
 <script>
 var CID='680104530691-ge75jtrg2mta3mulc0sn6jo5bumobb14.apps.googleusercontent.com';
@@ -43,7 +43,7 @@ function onCred(r){
 }
 function gInit(){
   try{
-    google.accounts.id.initialize({client_id:CID, callback:onCred, auto_select:false, cancel_on_tap_outside:true, context:'signin', itp_support:true});
+    google.accounts.id.initialize({client_id:CID, callback:onCred, auto_select:!Q.get('pick'), cancel_on_tap_outside:true, context:'signin', itp_support:true});
     var w=Math.min(320, document.getElementById('box').clientWidth-44);
     google.accounts.id.renderButton(document.getElementById('gbtn'),{theme:'filled_blue',size:'large',text:'signin_with',shape:'pill',locale:'th',width:w});
     if(Q.get('pick')) google.accounts.id.disableAutoSelect(); else google.accounts.id.prompt();
