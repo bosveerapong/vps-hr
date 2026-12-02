@@ -4,12 +4,45 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex,nofollow">
-<meta http-equiv="refresh" content="0;url=https://script.google.com/macros/s/AKfycbytOPBGlyE1uYvKoiw8YI1UZNesmknxnwqm1tzanNA8KYinzywa9bNnmxipAttEIb7z/exec">
 <title>VPS HR</title>
-<style>body{margin:0;min-height:100vh;display:grid;place-items:center;font-family:system-ui,sans-serif;background:linear-gradient(135deg,#0b1f4d,#1d4ed8);color:#fff;text-align:center}a{color:#fff}</style>
+<style>
+body{margin:0;min-height:100vh;display:grid;place-items:center;font-family:system-ui,-apple-system,'Segoe UI',sans-serif;background:linear-gradient(135deg,#0b1f4d,#1d4ed8);color:#0f172a;padding:16px;box-sizing:border-box}
+.c{background:#fff;border-radius:18px;padding:26px 22px;max-width:380px;width:100%;text-align:center;box-shadow:0 20px 60px rgba(0,0,0,.3)}
+.l{width:48px;height:48px;border-radius:14px;background:#1d4ed8;color:#fff;display:grid;place-items:center;font-weight:700;margin:0 auto 12px}
+h1{font-size:18px;margin:0 0 6px}p{color:#475569;font-size:14.5px;line-height:1.6;margin:8px 0}
+a.b,button.b{display:block;width:100%;box-sizing:border-box;margin-top:12px;background:#1d4ed8;color:#fff;text-decoration:none;padding:13px;border-radius:12px;font-weight:600;font-size:15px;border:0;font-family:inherit}
+button.s{background:#eef2ff;color:#1d4ed8}
+ol{text-align:left;color:#334155;font-size:14px;line-height:1.7;padding-left:20px;margin:10px 0 0}
+small{color:#64748b;font-size:12.5px}
+</style>
 </head>
 <body>
-<div><p>กำลังไปหน้าเข้าสู่ระบบ VPS HR…</p><p><a href="https://script.google.com/macros/s/AKfycbytOPBGlyE1uYvKoiw8YI1UZNesmknxnwqm1tzanNA8KYinzywa9bNnmxipAttEIb7z/exec">กดที่นี่ถ้าหน้าไม่เปลี่ยน</a></p></div>
-<script>location.replace('https://script.google.com/macros/s/AKfycbytOPBGlyE1uYvKoiw8YI1UZNesmknxnwqm1tzanNA8KYinzywa9bNnmxipAttEIb7z/exec');</script>
+<div class="c" id="box">
+  <div class="l">VPS</div>
+  <h1>VPS HR Portal</h1>
+  <p id="msg">กำลังไปหน้าเข้าสู่ระบบ…</p>
+  <a class="b" id="go" href="#">เข้าสู่ระบบ</a>
+</div>
+<script>
+var LOGIN='https://script.google.com/macros/s/AKfycbytOPBGlyE1uYvKoiw8YI1UZNesmknxnwqm1tzanNA8KYinzywa9bNnmxipAttEIb7z/exec';
+var HERE='https://bosveerapong.github.io/vps-hr/';
+var ua=navigator.userAgent||'', q=location.search||'';
+document.getElementById('go').href=LOGIN;
+var isLine=/\bLine\//i.test(ua);
+var isInApp=isLine||/FBAN|FBAV|FB_IAB|Instagram|Messenger|MicroMessenger|WeChat|KAKAOTALK|; wv\)|GSA\//i.test(ua);
+if(isLine && q.indexOf('openExternalBrowser=1')<0){
+  // LINE: สั่งให้เปิดในเบราว์เซอร์ของเครื่อง (Chrome / Safari) เพราะ Google ไม่ให้ล็อกอินในเบราว์เซอร์ของ LINE
+  location.replace(HERE+'?openExternalBrowser=1');
+} else if(isInApp){
+  var ios=/iPhone|iPad|iPod/i.test(ua);
+  document.getElementById('box').innerHTML='<div class="l">VPS</div><h1>เปิดในเบราว์เซอร์ก่อน</h1>'+
+    '<p>Google ไม่อนุญาตให้ล็อกอินในแอปนี้ (LINE / Facebook / Messenger) ต้องเปิดลิงก์ใน <b>'+(ios?'Safari':'Chrome')+'</b></p>'+
+    '<ol><li>กดปุ่ม <b>⋮</b> หรือ <b>…</b> มุมขวาบน</li><li>เลือก <b>เปิดในเบราว์เซอร์</b> / <b>Open in '+(ios?'Safari':'Chrome')+'</b></li></ol>'+
+    '<button class="b s" id="cp">คัดลอกลิงก์ (ไปวางใน '+(ios?'Safari':'Chrome')+')</button><small id="cpm"></small>';
+  document.getElementById('cp').onclick=function(){ var t=HERE; try{ navigator.clipboard.writeText(t).then(function(){ document.getElementById('cpm').textContent='คัดลอกแล้ว: '+t; }); }catch(e){ document.getElementById('cpm').textContent=t; } };
+} else {
+  location.replace(LOGIN);
+}
+</script>
 </body>
 </html>
