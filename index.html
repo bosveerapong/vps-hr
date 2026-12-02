@@ -5,15 +5,16 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex,nofollow">
 <meta name="theme-color" content="#0b1f4d">
-<title>VPS HR Portal · เข้าสู่ระบบ</title>
+<title>VPS HR Portal</title>
 <style>
 body{margin:0;min-height:100vh;display:grid;place-items:center;font-family:system-ui,-apple-system,'Segoe UI',sans-serif;background:linear-gradient(135deg,#0b1f4d,#1d4ed8);color:#0f172a;padding:16px;box-sizing:border-box}
 .c{background:#fff;border-radius:20px;padding:28px 22px 22px;max-width:380px;width:100%;box-sizing:border-box;text-align:center;box-shadow:0 20px 60px rgba(0,0,0,.3)}
 .l{width:52px;height:52px;border-radius:15px;background:#1d4ed8;color:#fff;display:grid;place-items:center;font-weight:700;margin:0 auto 12px}
 h1{font-size:19px;margin:0 0 4px}p{color:#475569;font-size:14px;line-height:1.6;margin:8px 0}
 #gbtn{display:flex;justify-content:center;margin:18px 0 6px;min-height:44px}
-#st{font-size:13.5px;color:#1d4ed8;min-height:20px;margin-top:8px}
+#st{font-size:13.5px;color:#1d4ed8;min-height:20px;margin-top:8px;line-height:1.5}
 .err{color:#b91c1c!important}
+.spin{width:28px;height:28px;border:3px solid #dbeafe;border-top-color:#1d4ed8;border-radius:50%;margin:16px auto 4px;animation:sp .8s linear infinite}@keyframes sp{to{transform:rotate(360deg)}}
 button.b{display:block;width:100%;box-sizing:border-box;margin-top:12px;background:#eef2ff;color:#1d4ed8;padding:12px;border-radius:12px;font-weight:600;font-size:15px;border:0;font-family:inherit}
 ol{text-align:left;color:#334155;font-size:14px;line-height:1.7;padding-left:20px;margin:10px 0 0}
 small{color:#64748b;font-size:12.5px;line-height:1.5;display:block;margin-top:12px}
@@ -23,46 +24,93 @@ small{color:#64748b;font-size:12.5px;line-height:1.5;display:block;margin-top:12
 <div class="c" id="box">
   <div class="l">VPS</div>
   <h1>VPS HR Portal</h1>
-  <p>ระบบงานบุคคล V.P.S. Equipment<br>เข้าสู่ระบบด้วยบัญชี Google ที่ได้รับสิทธิ์</p>
-  <div id="gbtn"></div>
-  <div id="st"></div>
-  <small>ครั้งแรก: กดปุ่มแล้วเลือกบัญชีที่มีสิทธิ์ · ครั้งต่อไประบบเข้าให้อัตโนมัติ<br>ยังไม่มีสิทธิ์ → แจ้งผู้ดูแลให้เพิ่มอีเมล</small>
+  <div id="main"><div class="spin"></div><div id="st">กำลังโหลด…</div></div>
 </div>
 <script>
+/* VPS HR Portal — หน้าเว็บอยู่ที่ GitHub และเรียก Apps Script แบบเบื้องหลัง (ไม่ส่งคุกกี้ Google)
+   ทำให้มือถือที่ล็อกอิน Google หลายบัญชีใช้งานได้ (ไม่เจอ "Sorry, unable to open the file at present") */
 var CID='680104530691-ge75jtrg2mta3mulc0sn6jo5bumobb14.apps.googleusercontent.com';
-var PORTAL='https://script.google.com/macros/s/AKfycby4deKedE3JmOcwbZ7m4lU3oJnL5kTdcq-LSLVS7fXl7-DDifH5kwqADC0NsipCB4cItQ/exec';
+var API='https://script.google.com/macros/s/AKfycby4deKedE3JmOcwbZ7m4lU3oJnL5kTdcq-LSLVS7fXl7-DDifH5kwqADC0NsipCB4cItQ/exec';
 var HERE='https://bosveerapong.github.io/vps-hr/';
+var SK='vpshr_k';
 var ua=navigator.userAgent||'', Q=new URLSearchParams(location.search);
-var go=Q.get('go')||'', extra=go==='att'?'&p=att':(go==='manual'||go==='cal')?'&go='+go:'';
-var isLine=/\bLine\//i.test(ua);
-var isInApp=isLine||/FBAN|FBAV|FB_IAB|Instagram|Messenger|MicroMessenger|WeChat|KAKAOTALK|; wv\)|GSA\//i.test(ua);
+function store(k){ try{ if(k) localStorage.setItem(SK,k); else localStorage.removeItem(SK); }catch(e){} }
+function stored(){ try{ return localStorage.getItem(SK)||''; }catch(e){ return ''; } }
+function $(id){ return document.getElementById(id); }
+
+function api(body){
+  return fetch(API,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(body),credentials:'omit',redirect:'follow',cache:'no-store'})
+    .then(function(r){ if(!r.ok) throw new Error('เชื่อมต่อระบบไม่ได้ ('+r.status+')'); return r.json(); });
+}
+
+/* แทน google.script.* ของ Apps Script ในหน้าที่โหลดมา */
+var SHIM='<script>(function(){var API='+JSON.stringify(API)+';'+
+ 'function call(fn,args,s,f,u){fetch(API,{method:"POST",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify({fn:fn,args:args}),credentials:"omit",redirect:"follow",cache:"no-store"})'+
+ '.then(function(r){if(!r.ok)throw new Error("เชื่อมต่อระบบไม่ได้ ("+r.status+")");return r.json();})'+
+ '.then(function(j){if(j.ok){if(s)s(j.r,u);}else{var e=new Error(j.error);if(f)f(e,u);else console.error(e);}})'+
+ '.catch(function(e){if(f)f(e,u);else console.error(e);});}'+
+ 'function runner(){var s=null,f=null,u;var p=new Proxy({},{get:function(t,n){'+
+ 'if(n==="withSuccessHandler")return function(h){s=h;return p;};if(n==="withFailureHandler")return function(h){f=h;return p;};if(n==="withUserObject")return function(o){u=o;return p;};'+
+ 'return function(){call(n,Array.prototype.slice.call(arguments),s,f,u);};}});return p;}'+
+ 'window.google=window.google||{};google.script={run:new Proxy({},{get:function(t,n){return runner()[n];}}),'+
+ 'url:{getLocation:function(cb){var P={},PS={};new URLSearchParams(location.search).forEach(function(v,k){if(!(k in P))P[k]=v;(PS[k]=PS[k]||[]).push(v);});setTimeout(function(){cb({parameter:P,parameters:PS,hash:location.hash.replace(/^#/,"")});},0);}},'+
+ 'history:{replace:function(s,params,hash){var q=new URLSearchParams();for(var k in (params||{}))q.set(k,params[k]);history.replaceState(s,"",location.pathname+"?"+q.toString()+(hash?"#"+hash:""));},push:function(s,params,hash){this.replace(s,params,hash);},setChangeHandler:function(){}},'+
+ 'host:{close:function(){},setHeight:function(){},setWidth:function(){},editor:{focus:function(){}}}};})();<\/script>';
+
+function render(html){
+  var i=html.search(/<head[^>]*>/i);
+  html = i>=0 ? html.replace(/<head[^>]*>/i, function(m){ return m+SHIM; }) : SHIM+html;
+  document.open(); document.write(html); document.close();
+  try{ if(!document.title) document.title=(Q.get('p')==='att'?'ลงเวลา · ':'')+'VPS HR Portal'; }catch(e){}
+}
+
+function loadPage(k){
+  var p=Q.get('p')||'', tab=Q.get('tab')||'';
+  $('main').innerHTML='<div class="spin"></div><div id="st">กำลังเปิด '+(p==='att'?'หน้าลงเวลา':'VPS HR Portal')+'…</div>';
+  api({fn:'page',k:k,p:p,tab:tab}).then(function(j){
+    if(!j.ok){ store(''); showLogin(j.error, /ออกจากระบบ/.test(j.error)); return; }
+    store(k);
+    if(Q.get('k')!==k){ var q=new URLSearchParams(location.search); q.delete('pick'); q.set('k',k); history.replaceState(null,'',HERE+'?'+q.toString()); }
+    render(j.html);
+  }).catch(function(e){ showLogin('เชื่อมต่อระบบไม่ได้ — ตรวจอินเทอร์เน็ต แล้วลองใหม่ ('+e.message+')', true); });
+}
 
 function onCred(r){
-  document.getElementById('st').textContent='กำลังเข้าสู่ระบบ…';
-  location.href=PORTAL+'?g='+encodeURIComponent(r.credential)+extra;
+  $('st').className=''; $('st').textContent='กำลังเข้าสู่ระบบ…';
+  api({fn:'login',idt:r.credential}).then(function(j){
+    if(!j.ok){ $('st').className='err'; $('st').textContent=j.error; try{ google.accounts.id.disableAutoSelect(); }catch(e){} return; }
+    store(j.k); loadPage(j.k);
+  }).catch(function(e){ $('st').className='err'; $('st').textContent='เชื่อมต่อระบบไม่ได้ — ลองใหม่อีกครั้ง'; });
 }
-function gInit(){
-  try{
-    google.accounts.id.initialize({client_id:CID, callback:onCred, auto_select:!Q.get('pick'), cancel_on_tap_outside:true, context:'signin', itp_support:true});
-    var w=Math.min(320, document.getElementById('box').clientWidth-44);
-    google.accounts.id.renderButton(document.getElementById('gbtn'),{theme:'filled_blue',size:'large',text:'signin_with',shape:'pill',locale:'th',width:w});
-    if(Q.get('pick')) google.accounts.id.disableAutoSelect(); else google.accounts.id.prompt();
-  }catch(e){ fail(); }
-}
-function fail(){ var s=document.getElementById('st'); s.className='err'; s.textContent='โหลดปุ่ม Google ไม่ได้ — ตรวจอินเทอร์เน็ต แล้วรีเฟรชหน้านี้'; }
 
+function showLogin(msg, noAuto){
+  $('main').innerHTML='<p>ระบบงานบุคคล V.P.S. Equipment<br>เข้าสู่ระบบด้วยบัญชี Google ที่ได้รับสิทธิ์</p><div id="gbtn"></div><div id="st"'+(msg?' class="err"':'')+'>'+(msg||'')+'</div>'+
+    '<small>ครั้งแรก: กดปุ่มแล้วเลือกบัญชีที่มีสิทธิ์ · ครั้งต่อไปเข้าให้อัตโนมัติ<br>ยังไม่มีสิทธิ์ → แจ้งผู้ดูแลให้เพิ่มอีเมล</small>';
+  var auto=!(noAuto||Q.get('pick'));
+  function init(){
+    try{
+      google.accounts.id.initialize({client_id:CID, callback:onCred, auto_select:auto, cancel_on_tap_outside:true, context:'signin', itp_support:true});
+      google.accounts.id.renderButton($('gbtn'),{theme:'filled_blue',size:'large',text:'signin_with',shape:'pill',locale:'th',width:Math.min(320,$('box').clientWidth-44)});
+      if(auto) google.accounts.id.prompt(); else google.accounts.id.disableAutoSelect();
+    }catch(e){ $('st').className='err'; $('st').textContent='โหลดปุ่ม Google ไม่ได้ — รีเฟรชหน้านี้'; }
+  }
+  if(window.google&&google.accounts) init(); else { var s=document.createElement('script'); s.src='https://accounts.google.com/gsi/client'; s.async=true; s.onload=init; s.onerror=function(){ $('st').className='err'; $('st').textContent='โหลดปุ่ม Google ไม่ได้ — ตรวจอินเทอร์เน็ต แล้วรีเฟรช'; }; document.head.appendChild(s); }
+}
+
+var isLine=/\bLine\//i.test(ua);
+var isInApp=isLine||/FBAN|FBAV|FB_IAB|Instagram|Messenger|MicroMessenger|WeChat|KAKAOTALK|; wv\)|GSA\//i.test(ua);
+if(Q.get('pick')||Q.get('logout')) store('');
 if(isLine && Q.get('openExternalBrowser')!=='1'){
-  // LINE: เปิดในเบราว์เซอร์ของเครื่อง (Google ไม่ให้ล็อกอินในเบราว์เซอร์ของ LINE)
-  location.replace(HERE+'?openExternalBrowser=1'+(go?'&go='+go:''));
+  var q0=new URLSearchParams(location.search); q0.set('openExternalBrowser','1'); location.replace(HERE+'?'+q0.toString());
 } else if(isInApp){
   var ios=/iPhone|iPad|iPod/i.test(ua), br=ios?'Safari':'Chrome';
-  document.getElementById('box').innerHTML='<div class="l">VPS</div><h1>เปิดใน '+br+' ก่อน</h1>'+
-    '<p>Google ไม่อนุญาตให้ล็อกอินในแอปนี้ (LINE / Facebook / Messenger)</p>'+
+  $('box').innerHTML='<div class="l">VPS</div><h1>เปิดใน '+br+' ก่อน</h1><p>Google ไม่อนุญาตให้ล็อกอินในแอปนี้ (LINE / Facebook / Messenger)</p>'+
     '<ol><li>กดปุ่ม <b>⋮</b> หรือ <b>…</b> มุมขวาบน</li><li>เลือก <b>เปิดในเบราว์เซอร์</b> / <b>Open in '+br+'</b></li></ol>'+
     '<button class="b" id="cp">คัดลอกลิงก์ไปวางใน '+br+'</button><small id="cpm"></small>';
-  document.getElementById('cp').onclick=function(){ try{ navigator.clipboard.writeText(HERE).then(function(){ document.getElementById('cpm').textContent='คัดลอกแล้ว: '+HERE; }); }catch(e){ document.getElementById('cpm').textContent=HERE; } };
+  $('cp').onclick=function(){ try{ navigator.clipboard.writeText(HERE).then(function(){ $('cpm').textContent='คัดลอกแล้ว: '+HERE; }); }catch(e){ $('cpm').textContent=HERE; } };
 } else {
-  var s=document.createElement('script'); s.src='https://accounts.google.com/gsi/client'; s.async=true; s.onload=gInit; s.onerror=fail; document.head.appendChild(s);
+  var k0=Q.get('k')||(Q.get('pick')?'':stored());
+  if(k0 && k0.indexOf('.')>0) loadPage(k0); else showLogin('', false);
 }
 </script>
 </body>
