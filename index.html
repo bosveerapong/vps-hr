@@ -54,8 +54,15 @@ var SHIM='<script>(function(){var API='+JSON.stringify(API)+';'+
  'return function(){call(n,Array.prototype.slice.call(arguments),s,f,u);};}});return p;}'+
  'window.google=window.google||{};google.script={run:new Proxy({},{get:function(t,n){return runner()[n];}}),'+
  'url:{getLocation:function(cb){var P={},PS={};new URLSearchParams(location.search).forEach(function(v,k){if(!(k in P))P[k]=v;(PS[k]=PS[k]||[]).push(v);});setTimeout(function(){cb({parameter:P,parameters:PS,hash:location.hash.replace(/^#/,"")});},0);}},'+
- 'history:{replace:function(s,params,hash){var q=new URLSearchParams();for(var k in (params||{}))q.set(k,params[k]);history.replaceState(s,"",location.pathname+"?"+q.toString()+(hash?"#"+hash:""));},push:function(s,params,hash){this.replace(s,params,hash);},setChangeHandler:function(){}},'+
- 'host:{close:function(){},setHeight:function(){},setWidth:function(){},editor:{focus:function(){}}}};})();<\/script>';
+ 'history:{replace:function(s,params,hash){var q=new URLSearchParams();for(var k in (params||{}))if(k!=="k"&&k!=="g")q.set(k,params[k]);var qs=q.toString();history.replaceState(s,"",location.pathname+(qs?"?"+qs:"")+(hash?"#"+hash:""));},push:function(s,params,hash){this.replace(s,params,hash);},setChangeHandler:function(){}},'+
+ 'host:{close:function(){},setHeight:function(){},setWidth:function(){},editor:{focus:function(){}}}};'+
+ /* ไม่ให้รหัสเข้าระบบ (k) ไปอยู่ในลิงก์ใดๆ — ใช้รหัสที่เก็บในเครื่องแทน */
+ 'function cl(u){try{var x=new URL(u,location.href);if(x.origin===location.origin&&(x.searchParams.has("k")||x.searchParams.has("g"))){x.searchParams.delete("k");x.searchParams.delete("g");return x.toString();}}catch(e){}return u;}'+
+ 'function fx(a){var h=a.getAttribute&&a.getAttribute("href");if(h&&/[?&](k|g)=/.test(h)){var c=cl(h);if(c!==h)a.setAttribute("href",c);}}'+
+ 'function fa(n){if(!n||n.nodeType!==1)return;if(n.tagName==="A")fx(n);if(n.querySelectorAll)Array.prototype.forEach.call(n.querySelectorAll("a[href]"),fx);}'+
+ 'new MutationObserver(function(ms){ms.forEach(function(m){if(m.type==="attributes")fx(m.target);else Array.prototype.forEach.call(m.addedNodes,fa);});}).observe(document,{childList:true,subtree:true,attributes:true,attributeFilter:["href"]});'+
+ 'var wo=window.open;window.open=function(u){var a=Array.prototype.slice.call(arguments);if(typeof u==="string")a[0]=cl(u);return wo.apply(window,a);};'+
+ '})();<\/script>';
 
 function render(html){
   var i=html.search(/<head[^>]*>/i);
@@ -64,13 +71,13 @@ function render(html){
   try{ if(!document.title) document.title=(Q.get('p')==='att'?'ลงเวลา · ':'')+'VPS HR Portal'; }catch(e){}
 }
 
-function loadPage(k){
+function cleanUrl(){ var q=new URLSearchParams(location.search); ['k','g','pick','logout'].forEach(function(n){q.delete(n);}); var qs=q.toString(); history.replaceState(null,'',HERE+(qs?'?'+qs:'')+location.hash); }
+function loadPage(k, alt){
   var p=Q.get('p')||'', tab=Q.get('tab')||'';
   $('main').innerHTML='<div class="spin"></div><div id="st">กำลังเปิด '+(p==='att'?'หน้าลงเวลา':'VPS HR Portal')+'…</div>';
   api({fn:'page',k:k,p:p,tab:tab}).then(function(j){
-    if(!j.ok){ store(''); showLogin(j.error, /ออกจากระบบ/.test(j.error)); return; }
-    store(k);
-    if(Q.get('k')!==k){ var q=new URLSearchParams(location.search); q.delete('pick'); q.set('k',k); history.replaceState(null,'',HERE+'?'+q.toString()); }
+    if(!j.ok){ if(alt&&alt!==k) return loadPage(alt); store(''); showLogin(j.error, /ออกจากระบบ/.test(j.error)); return; }
+    store(k); cleanUrl();
     render(j.html);
   }).catch(function(e){ showLogin('เชื่อมต่อระบบไม่ได้ — ตรวจอินเทอร์เน็ต แล้วลองใหม่ ('+e.message+')', true); });
 }
@@ -109,8 +116,10 @@ if(isLine && Q.get('openExternalBrowser')!=='1'){
     '<button class="b" id="cp">คัดลอกลิงก์ไปวางใน '+br+'</button><small id="cpm"></small>';
   $('cp').onclick=function(){ try{ navigator.clipboard.writeText(HERE).then(function(){ $('cpm').textContent='คัดลอกแล้ว: '+HERE; }); }catch(e){ $('cpm').textContent=HERE; } };
 } else {
-  var k0=Q.get('k')||(Q.get('pick')?'':stored());
-  if(k0 && k0.indexOf('.')>0) loadPage(k0); else showLogin('', false);
+  var ku=Q.get('k')||'', ks=Q.get('pick')?'':stored();
+  cleanUrl();
+  var k0=ku||ks;
+  if(k0 && k0.indexOf('.')>0) loadPage(k0, ks); else showLogin('', false);
 }
 </script>
 </body>
