@@ -38,10 +38,17 @@ function store(k){ try{ if(k) localStorage.setItem(SK,k); else localStorage.remo
 function stored(){ try{ return localStorage.getItem(SK)||''; }catch(e){ return ''; } }
 function $(id){ return document.getElementById(id); }
 
-function api(body){
+function api1(body){
   return fetch(API,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(body),credentials:'omit',redirect:'follow',cache:'no-store'})
-    .then(function(r){ if(!r.ok) throw new Error('เชื่อมต่อระบบไม่ได้ ('+r.status+')'); return r.json(); });
+    .then(function(r){ if(!r.ok) throw new Error('HTTP '+r.status); return r.text(); })
+    .then(function(t){ try{ return JSON.parse(t); }catch(e){ throw new Error('ระบบตอบกลับไม่ใช่ข้อมูล ('+t.replace(/<[^>]*>/g,' ').replace(/\s+/g,' ').trim().slice(0,80)+')'); } });
 }
+/* ลองซ้ำอัตโนมัติ 2 ครั้ง (เน็ตสะดุด / ระบบกำลังอัปเดต) */
+function api(body){
+  return api1(body).catch(function(){ return new Promise(function(ok){ setTimeout(ok,1500); }).then(function(){ return api1(body); }); })
+    .catch(function(){ return new Promise(function(ok){ setTimeout(ok,3000); }).then(function(){ return api1(body); }); });
+}
+function why(e){ var m=String((e&&e.message)||e||''); return /Failed to fetch|NetworkError|Load failed|network/i.test(m)?'เบราว์เซอร์ติดต่อ script.google.com ไม่ได้ — ตรวจอินเทอร์เน็ต / ปิดโปรแกรมบล็อกโฆษณา หรือลองเบราว์เซอร์อื่น':m; }
 
 /* แทน google.script.* ของ Apps Script ในหน้าที่โหลดมา */
 var SHIM='<script>(function(){var API='+JSON.stringify(API)+';'+
@@ -79,7 +86,7 @@ function loadPage(k, alt){
     if(!j.ok){ if(alt&&alt!==k) return loadPage(alt); store(''); showLogin(j.error, /ออกจากระบบ/.test(j.error)); return; }
     store(k); cleanUrl();
     render(j.html);
-  }).catch(function(e){ showLogin('เชื่อมต่อระบบไม่ได้ — ตรวจอินเทอร์เน็ต แล้วลองใหม่ ('+e.message+')', true); });
+  }).catch(function(e){ showLogin('เชื่อมต่อระบบไม่ได้ — '+why(e), true); });
 }
 
 function onCred(r){
@@ -87,7 +94,7 @@ function onCred(r){
   api({fn:'login',idt:r.credential}).then(function(j){
     if(!j.ok){ $('st').className='err'; $('st').textContent=j.error; try{ google.accounts.id.disableAutoSelect(); }catch(e){} return; }
     store(j.k); loadPage(j.k);
-  }).catch(function(e){ $('st').className='err'; $('st').textContent='เชื่อมต่อระบบไม่ได้ — ลองใหม่อีกครั้ง'; });
+  }).catch(function(e){ $('st').className='err'; $('st').innerHTML='เชื่อมต่อระบบไม่ได้ — ลองใหม่อีกครั้ง<br><small style="color:#64748b;margin-top:4px">รายละเอียด: '+String(why(e)).replace(/</g,'&lt;')+'</small>'; });
 }
 
 function showLogin(msg, noAuto){
