@@ -52,7 +52,7 @@ function why(e){ var m=String((e&&e.message)||e||''); return /Failed to fetch|Ne
 
 /* แทน google.script.* ของ Apps Script ในหน้าที่โหลดมา */
 var SHIM='<script>(function(){var API='+JSON.stringify(API)+';'+
- 'function call(fn,args,s,f,u){fetch(API,{method:"POST",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify({fn:fn,args:args}),credentials:"omit",redirect:"follow",cache:"no-store"})'+
+ 'function call(fn,args,s,f,u){var P=window.__PRE;if(P&&Object.prototype.hasOwnProperty.call(P,fn)&&args.length<=1){var r=P[fn];delete P[fn];setTimeout(function(){if(s)s(r,u);},0);return;}fetch(API,{method:"POST",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify({fn:fn,args:args}),credentials:"omit",redirect:"follow",cache:"no-store"})'+
  '.then(function(r){if(!r.ok)throw new Error("เชื่อมต่อระบบไม่ได้ ("+r.status+")");return r.json();})'+
  '.then(function(j){if(j.ok){if(s)s(j.r,u);}else{var e=new Error(j.error);if(f)f(e,u);else console.error(e);}})'+
  '.catch(function(e){if(f)f(e,u);else console.error(e);});}'+
@@ -71,9 +71,11 @@ var SHIM='<script>(function(){var API='+JSON.stringify(API)+';'+
  'var wo=window.open;window.open=function(u){var a=Array.prototype.slice.call(arguments);if(typeof u==="string")a[0]=cl(u);return wo.apply(window,a);};'+
  '})();<\/script>';
 
-function render(html){
+function render(html, pre){
+  /* ข้อมูลหน้าแรกที่มาพร้อมหน้าเว็บ → ใช้ทันทีไม่ต้องเรียกซ้ำ */
+  var P=pre?'<script>window.__PRE='+JSON.stringify(pre).replace(/</g,'\\u003c').replace(/\u2028/g,'\\u2028').replace(/\u2029/g,'\\u2029')+';<\/script>':'';
   var i=html.search(/<head[^>]*>/i);
-  html = i>=0 ? html.replace(/<head[^>]*>/i, function(m){ return m+SHIM; }) : SHIM+html;
+  html = i>=0 ? html.replace(/<head[^>]*>/i, function(m){ return m+P+SHIM; }) : P+SHIM+html;
   document.open(); document.write(html); document.close();
   try{ if(!document.title) document.title=(Q.get('p')==='att'?'ลงเวลา · ':'')+'VPS HR Portal'; }catch(e){}
 }
@@ -85,7 +87,7 @@ function loadPage(k, alt){
   api({fn:'page',k:k,p:p,tab:tab}).then(function(j){
     if(!j.ok){ if(alt&&alt!==k) return loadPage(alt); store(''); showLogin(j.error, /ออกจากระบบ/.test(j.error)); return; }
     store(k); cleanUrl();
-    render(j.html);
+    render(j.html, j.pre);
   }).catch(function(e){ showLogin('เชื่อมต่อระบบไม่ได้ — '+why(e), true); });
 }
 
