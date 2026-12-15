@@ -27,6 +27,7 @@ small{color:#64748b;font-size:12.5px;line-height:1.5;display:block;margin-top:12
   <div id="main"><div class="spin"></div><div id="st">กำลังโหลด…</div></div>
 </div>
 <script>
+(function(){ /* ฟังก์ชันของหน้านี้แยกจากหน้าที่โหลดมา (กันชื่อซ้ำ เช่น render) */
 /* VPS HR Portal — หน้าเว็บอยู่ที่ GitHub และเรียก Apps Script แบบเบื้องหลัง (ไม่ส่งคุกกี้ Google)
    ทำให้มือถือที่ล็อกอิน Google หลายบัญชีใช้งานได้ (ไม่เจอ "Sorry, unable to open the file at present") */
 var CID='680104530691-ge75jtrg2mta3mulc0sn6jo5bumobb14.apps.googleusercontent.com';
@@ -157,6 +158,7 @@ if(isLine && Q.get('openExternalBrowser')!=='1'){
   var k0=ku||ks;
   if(k0 && k0.indexOf('.')>0) loadPage(k0, ks); else showLogin('', false);
 }
+})();
 </script>
 </body>
 </html>
