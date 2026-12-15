@@ -96,23 +96,28 @@ function pill(html, onTap){ try{ var b=document.getElementById('__swr'); if(!b){
 function hhmm(t){ var d=new Date(t); return ('0'+d.getHours()).slice(-2)+':'+('0'+d.getMinutes()).slice(-2); }
 function loadPage(k, alt){
   var p=Q.get('p')||'', tab=Q.get('tab')||'', key=ckey(k,p,tab), c=cget(key);
-  var FRESH=null;
+  /* ดึงหน้าล่าสุดจากระบบ (ต้องเริ่มหลังแสดงหน้าเก่าแล้ว เพราะการเขียนหน้าใหม่จะยกเลิกการโหลดที่ค้างอยู่) */
+  function fetchFresh(){
+    api({fn:'page',k:k,p:p,tab:tab}).then(function(j){
+      if(!j.ok){ if(alt&&alt!==k) return loadPage(alt); store(''); if(c){ location.replace(HERE+'?pick=1'); return; } showLogin(j.error, /ออกจากระบบ/.test(j.error)); return; }
+      store(k); cleanUrl();
+      cput(key,{h:j.html,pre:j.pre,t:Date.now()});
+      if(!c||!TOUCHED) render(j.html, j.pre);
+      else pill('✓ มีข้อมูลใหม่ — แตะเพื่ออัปเดต', function(){ render(j.html, j.pre); });
+    }).catch(function(e){ try{ console.error('[portal]',e); }catch(x){} if(c) pill('⚠ เชื่อมต่อระบบไม่ได้ — ข้อมูลที่เห็นเป็นของเวลา '+hhmm(c.t)+' · แตะเพื่อลองใหม่', function(){ location.reload(); }); else showLogin('เชื่อมต่อระบบไม่ได้ — '+why(e), true); });
+  }
   if(c&&c.h){
-    /* มีของเดิม → แสดงทันที (รอให้หน้านี้โหลดเสร็จก่อน ไม่งั้นจะแทรกซ้อน) แล้วอัปเดตเบื้องหลัง */
-    var show=function(){ if(FRESH) return; cleanUrl(); render(c.h, c.pre); TOUCHED=false;
+    /* มีของเดิม → แสดงทันที (รอให้หน้านี้โหลดเสร็จก่อน) แล้วค่อยอัปเดตเบื้องหลัง */
+    var show=function(){ cleanUrl(); render(c.h, c.pre); TOUCHED=false;
       ['pointerdown','keydown','touchstart','wheel'].forEach(function(ev){ document.addEventListener(ev,function(){ TOUCHED=true; },{capture:true,passive:true}); });
-      pill('⟳ กำลังอัปเดตข้อมูล… <span style="opacity:.7;font-weight:400">(ข้อมูลเมื่อ '+hhmm(c.t)+')</span>'); };
+      pill('⟳ กำลังอัปเดตข้อมูล… <span style="opacity:.7;font-weight:400">(ข้อมูลเมื่อ '+hhmm(c.t)+')</span>');
+      setTimeout(fetchFresh,0); };
     if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',function(){ setTimeout(show,0); }); else setTimeout(show,0);
-  } else $('main').innerHTML='<div class="spin"></div><div id="st">กำลังเปิด '+(p==='att'?'หน้าลงเวลา':'VPS HR Portal')+'…</div>';
-  api({fn:'page',k:k,p:p,tab:tab}).then(function(j){
-    if(!j.ok){ if(alt&&alt!==k) return loadPage(alt); store(''); if(c){ location.replace(HERE+'?pick=1'); return; } showLogin(j.error, /ออกจากระบบ/.test(j.error)); return; }
-    store(k); cleanUrl(); FRESH=j;
-    cput(key,{h:j.html,pre:j.pre,t:Date.now()});
-    if(!c||!TOUCHED) render(j.html, j.pre);
-    else pill('✓ มีข้อมูลใหม่ — แตะเพื่ออัปเดต', function(){ render(j.html, j.pre); });
-  }).catch(function(e){ try{ console.error('[portal]',e); }catch(x){} if(c&&!/Failed to fetch|NetworkError|Load failed|network|HTTP/i.test(String(e&&e.message))&&FRESH){ render(FRESH.html, FRESH.pre); return; } if(c) pill('⚠ เชื่อมต่อระบบไม่ได้ — ข้อมูลที่เห็นเป็นของเวลา '+hhmm(c.t)+' · แตะเพื่อลองใหม่', function(){ location.reload(); }); else showLogin('เชื่อมต่อระบบไม่ได้ — '+why(e), true); });
+  } else {
+    $('main').innerHTML='<div class="spin"></div><div id="st">กำลังเปิด '+(p==='att'?'หน้าลงเวลา':'VPS HR Portal')+'…</div>';
+    fetchFresh();
+  }
 }
-
 function onCred(r){
   $('st').className=''; $('st').textContent='กำลังเข้าสู่ระบบ…';
   api({fn:'login',idt:r.credential}).then(function(j){
