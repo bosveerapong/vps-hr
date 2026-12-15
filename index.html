@@ -34,9 +34,16 @@ var API='https://script.google.com/macros/s/AKfycby4deKedE3JmOcwbZ7m4lU3oJnL5kTd
 var HERE='https://bosveerapong.github.io/vps-hr/';
 var SK='vpshr_k';
 var ua=navigator.userAgent||'', Q=new URLSearchParams(location.search);
-function store(k){ try{ if(k) localStorage.setItem(SK,k); else localStorage.removeItem(SK); }catch(e){} }
+function store(k){ try{ if(k) localStorage.setItem(SK,k); else { localStorage.removeItem(SK); cclear(); } }catch(e){} }
 function stored(){ try{ return localStorage.getItem(SK)||''; }catch(e){ return ''; } }
 function $(id){ return document.getElementById(id); }
+/* แคชหน้าเว็บ+ข้อมูลครั้งก่อนไว้ในเครื่อง → เปิดหน้าได้ทันที แล้วค่อยอัปเดตเบื้องหลัง (แยกตามบัญชี · ล้างเมื่อออกจากระบบ) */
+var PC='vpshr_pc_';
+function hk(k){ var h=5381; for(var i=0;i<k.length;i++) h=((h<<5)+h+k.charCodeAt(i))|0; return (h>>>0).toString(36); }
+function ckey(k,p,tab){ return PC+hk(k)+'_'+(p||'home')+(tab?'_'+tab:''); }
+function cget(key){ try{ var v=localStorage.getItem(key); return v?JSON.parse(v):null; }catch(e){ return null; } }
+function cput(key,v){ try{ localStorage.setItem(key,JSON.stringify(v)); }catch(e){ try{ cclear(); localStorage.setItem(key,JSON.stringify(v)); }catch(e2){} } }
+function cclear(){ try{ for(var i=localStorage.length-1;i>=0;i--){ var n=localStorage.key(i); if(n&&n.indexOf(PC)===0) localStorage.removeItem(n); } }catch(e){} }
 
 function api1(body){
   return fetch(API,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(body),credentials:'omit',redirect:'follow',cache:'no-store'})
@@ -52,7 +59,7 @@ function why(e){ var m=String((e&&e.message)||e||''); return /Failed to fetch|Ne
 
 /* แทน google.script.* ของ Apps Script ในหน้าที่โหลดมา */
 var SHIM='<script>(function(){var API='+JSON.stringify(API)+';'+
- 'function call(fn,args,s,f,u){var P=window.__PRE;if(P&&Object.prototype.hasOwnProperty.call(P,fn)&&args.length<=1){var r=P[fn];delete P[fn];setTimeout(function(){if(s)s(r,u);},0);return;}fetch(API,{method:"POST",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify({fn:fn,args:args}),credentials:"omit",redirect:"follow",cache:"no-store"})'+
+ 'function call(fn,args,s,f,u){if(fn==="PORTAL_logout"){try{for(var i=localStorage.length-1;i>=0;i--){var n=localStorage.key(i);if(n&&(n.indexOf("vpshr_pc_")===0||n==="vpshr_k"))localStorage.removeItem(n);}}catch(e){}}var P=window.__PRE;if(P&&Object.prototype.hasOwnProperty.call(P,fn)&&args.length<=1){var r=P[fn];delete P[fn];setTimeout(function(){if(s)s(r,u);},0);return;}fetch(API,{method:"POST",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify({fn:fn,args:args}),credentials:"omit",redirect:"follow",cache:"no-store"})'+
  '.then(function(r){if(!r.ok)throw new Error("เชื่อมต่อระบบไม่ได้ ("+r.status+")");return r.json();})'+
  '.then(function(j){if(j.ok){if(s)s(j.r,u);}else{var e=new Error(j.error);if(f)f(e,u);else console.error(e);}})'+
  '.catch(function(e){if(f)f(e,u);else console.error(e);});}'+
@@ -81,14 +88,27 @@ function render(html, pre){
 }
 
 function cleanUrl(){ var q=new URLSearchParams(location.search); ['k','g','pick','logout'].forEach(function(n){q.delete(n);}); var qs=q.toString(); history.replaceState(null,'',HERE+(qs?'?'+qs:'')+location.hash); }
+var TOUCHED=false;
+function pill(html, onTap){ try{ var b=document.getElementById('__swr'); if(!b){ b=document.createElement('div'); b.id='__swr';
+    b.style.cssText='position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:99999;background:#0f172a;color:#fff;font:600 13px/1.3 system-ui,sans-serif;padding:9px 16px;border-radius:999px;box-shadow:0 8px 24px rgba(0,0,0,.25);max-width:92vw;text-align:center';
+    document.body.appendChild(b); }
+  b.innerHTML=html; b.style.cursor=onTap?'pointer':'default'; b.onclick=onTap||null; }catch(e){} }
+function hhmm(t){ var d=new Date(t); return ('0'+d.getHours()).slice(-2)+':'+('0'+d.getMinutes()).slice(-2); }
 function loadPage(k, alt){
-  var p=Q.get('p')||'', tab=Q.get('tab')||'';
-  $('main').innerHTML='<div class="spin"></div><div id="st">กำลังเปิด '+(p==='att'?'หน้าลงเวลา':'VPS HR Portal')+'…</div>';
+  var p=Q.get('p')||'', tab=Q.get('tab')||'', key=ckey(k,p,tab), c=cget(key);
+  if(c&&c.h){
+    /* มีของเดิม → แสดงทันที แล้วอัปเดตเบื้องหลัง */
+    cleanUrl(); render(c.h, c.pre); TOUCHED=false;
+    ['pointerdown','keydown','touchstart','wheel'].forEach(function(ev){ document.addEventListener(ev,function(){ TOUCHED=true; },{capture:true,passive:true}); });
+    pill('⟳ กำลังอัปเดตข้อมูล… <span style="opacity:.7;font-weight:400">(ข้อมูลเมื่อ '+hhmm(c.t)+')</span>');
+  } else $('main').innerHTML='<div class="spin"></div><div id="st">กำลังเปิด '+(p==='att'?'หน้าลงเวลา':'VPS HR Portal')+'…</div>';
   api({fn:'page',k:k,p:p,tab:tab}).then(function(j){
-    if(!j.ok){ if(alt&&alt!==k) return loadPage(alt); store(''); showLogin(j.error, /ออกจากระบบ/.test(j.error)); return; }
+    if(!j.ok){ if(alt&&alt!==k) return loadPage(alt); store(''); if(c){ location.replace(HERE+'?pick=1'); return; } showLogin(j.error, /ออกจากระบบ/.test(j.error)); return; }
     store(k); cleanUrl();
-    render(j.html, j.pre);
-  }).catch(function(e){ showLogin('เชื่อมต่อระบบไม่ได้ — '+why(e), true); });
+    cput(key,{h:j.html,pre:j.pre,t:Date.now()});
+    if(!c||!TOUCHED) render(j.html, j.pre);
+    else pill('✓ มีข้อมูลใหม่ — แตะเพื่ออัปเดต', function(){ render(j.html, j.pre); });
+  }).catch(function(e){ if(c) pill('⚠ เชื่อมต่อระบบไม่ได้ — ข้อมูลที่เห็นเป็นของเวลา '+hhmm(c.t)+' · แตะเพื่อลองใหม่', function(){ location.reload(); }); else showLogin('เชื่อมต่อระบบไม่ได้ — '+why(e), true); });
 }
 
 function onCred(r){
