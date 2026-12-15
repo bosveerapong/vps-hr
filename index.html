@@ -105,7 +105,7 @@ function loadPage(k, alt){
       cput(key,{h:j.html,pre:j.pre,t:Date.now()});
       if(!c||!TOUCHED) render(j.html, j.pre);
       else pill('✓ มีข้อมูลใหม่ — แตะเพื่ออัปเดต', function(){ render(j.html, j.pre); });
-    }).catch(function(e){ try{ console.error('[portal]',e); }catch(x){} if(c) pill('⚠ เชื่อมต่อระบบไม่ได้ — ข้อมูลที่เห็นเป็นของเวลา '+hhmm(c.t)+' · แตะเพื่อลองใหม่', function(){ location.reload(); }); else showLogin('เชื่อมต่อระบบไม่ได้ — '+why(e), true); });
+    }).catch(function(e){ try{ window.__portalErr=String((e&&e.stack)||e).slice(0,300); console.error('[portal]',e); }catch(x){} if(c) pill('⚠ เชื่อมต่อระบบไม่ได้ — ข้อมูลที่เห็นเป็นของเวลา '+hhmm(c.t)+' · แตะเพื่อลองใหม่', function(){ location.reload(); }); else showLogin('เชื่อมต่อระบบไม่ได้ — '+why(e), true); });
   }
   if(c&&c.h){
     /* มีของเดิม → แสดงทันที (รอให้หน้านี้โหลดเสร็จก่อน) แล้วค่อยอัปเดตเบื้องหลัง */
